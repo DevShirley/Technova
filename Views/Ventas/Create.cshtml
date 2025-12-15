@@ -1,0 +1,244 @@
+@{
+    ViewData["Title"] = "Nueva Venta";
+}
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-success text-white">
+            <h2 class="mb-0"><i class="bi bi-cart-plus"></i> 🛒 Nueva Venta</h2>
+        </div>
+        <div class="card-body">
+            <form asp-action="Create" method="post" id="formVenta">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <!-- SELECCIÓN DE CLIENTE -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">👤 Cliente:</label>
+                    <select name="ClienteId" class="form-select form-select-lg" required>
+                        <option value="">Seleccione un cliente</option>
+                        @foreach (var c in ViewBag.Clientes)
+                        {
+                            <option value="@c.Id">@c.NombreCompleto - @c.Correo</option>
+                        }
+                    </select>
+                </div>
+
+                <hr />
+
+                <!-- BÚSQUEDA DE PRODUCTOS -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">🔍 Buscar Producto:</label>
+                    <input type="text" id="buscarProducto" class="form-control form-control-lg" 
+                           placeholder="Escriba el nombre o código del producto..." />
+                </div>
+
+                <!-- PRODUCTOS DISPONIBLES -->
+                <div class="mb-4">
+                    <label class="form-label fw-bold">📦 Productos Disponibles:</label>
+                    <div id="listaProductos" class="list-group" style="max-height: 300px; overflow-y: auto;">
+                        @foreach (var p in ViewBag.Productos)
+                        {
+                            <div class="list-group-item producto-item" data-nombre="@p.Nombre.ToLower()" data-codigo="@p.Codigo.ToLower()">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>@p.Nombre</strong><br />
+                                        <small class="text-muted">Código: @p.Codigo | Stock: @p.Stock | Precio: $@p.Precio</small>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-primary agregar-producto"
+                                            data-id="@p.Id" 
+                                            data-nombre="@p.Nombre"
+                                            data-precio="@p.Precio"
+                                            data-stock="@p.Stock">
+                                        ➕ Agregar
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <hr />
+
+                <!-- PRODUCTOS SELECCIONADOS -->
+                <div class="mb-4">
+                    <h4 class="mb-3">🛍️ Productos Seleccionados:</h4>
+                    <div id="productosSeleccionados" class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Precio Unit.</th>
+                                    <th width="150">Cantidad</th>
+                                    <th>Subtotal</th>
+                                    <th width="100">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaProductos">
+                                <!-- Aquí se agregarán dinámicamente -->
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>TOTAL:</strong></td>
+                                    <td colspan="2">
+                                        <h4 class="text-success mb-0">$<span id="totalVenta">0.00</span></h4>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Index" class="btn btn-secondary btn-lg">
+                        <i class="bi bi-x-circle"></i> Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-success btn-lg" id="btnGuardar" disabled>
+                        <i class="bi bi-check-circle"></i> ✅ Registrar Venta
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+let productosCarrito = [];
+
+// BUSCAR PRODUCTOS
+document.getElementById('buscarProducto').addEventListener('input', function(e) {
+    const busqueda = e.target.value.toLowerCase();
+    document.querySelectorAll('.producto-item').forEach(item => {
+        const nombre = item.dataset.nombre;
+        const codigo = item.dataset.codigo;
+        if (nombre.includes(busqueda) || codigo.includes(busqueda)) {
+            item.style.display = '';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+});
+
+// AGREGAR PRODUCTO AL CARRITO
+document.querySelectorAll('.agregar-producto').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const id = parseInt(this.dataset.id);
+        const nombre = this.dataset.nombre;
+        const precio = parseFloat(this.dataset.precio);
+        const stock = parseInt(this.dataset.stock);
+
+        // Verificar si ya está en el carrito
+        if (productosCarrito.find(p => p.id === id)) {
+            alert('⚠️ Este producto ya está agregado al carrito');
+            return;
+        }
+
+        // Agregar al carrito
+        productosCarrito.push({ id, nombre, precio, stock, cantidad: 1 });
+        renderizarCarrito();
+        this.disabled = true;
+        this.textContent = '✓ Agregado';
+    });
+});
+
+// RENDERIZAR CARRITO
+function renderizarCarrito() {
+    const tbody = document.getElementById('tablaProductos');
+    tbody.innerHTML = '';
+
+    let total = 0;
+
+    productosCarrito.forEach((producto, index) => {
+        const subtotal = producto.precio * producto.cantidad;
+        total += subtotal;
+
+        const fila = `
+            <tr>
+                <td>${producto.nombre}
+                    <input type="hidden" name="ProductoId" value="${producto.id}" />
+                </td>
+                <td>$${producto.precio.toFixed(2)}</td>
+                <td>
+                    <input type="number" 
+                           class="form-control cantidad-input" 
+                           data-index="${index}"
+                           data-stock="${producto.stock}"
+                           name="Cantidad" 
+                           value="${producto.cantidad}" 
+                           min="1" 
+                           max="${producto.stock}"
+                           required />
+                    <small class="text-muted">Stock: ${producto.stock}</small>
+                </td>
+                <td class="fw-bold">$${subtotal.toFixed(2)}</td>
+                <td>
+                    <button type="button" class="btn btn-sm btn-danger eliminar-producto" data-index="${index}">
+                        🗑️ Quitar
+                    </button>
+                </td>
+            </tr>
+        `;
+
+        tbody.innerHTML += fila;
+    });
+
+    document.getElementById('totalVenta').textContent = total.toFixed(2);
+
+    // Habilitar botón de guardar si hay productos
+    document.getElementById('btnGuardar').disabled = productosCarrito.length === 0;
+
+    // Agregar eventos a inputs de cantidad
+    document.querySelectorAll('.cantidad-input').forEach(input => {
+        input.addEventListener('change', function() {
+            const index = parseInt(this.dataset.index);
+            const stock = parseInt(this.dataset.stock);
+            let cantidad = parseInt(this.value);
+
+            if (cantidad > stock) {
+                alert(`⚠️ Stock insuficiente. Stock disponible: ${stock}`);
+                this.value = stock;
+                cantidad = stock;
+            }
+
+            if (cantidad < 1) {
+                this.value = 1;
+                cantidad = 1;
+            }
+
+            productosCarrito[index].cantidad = cantidad;
+            renderizarCarrito();
+        });
+    });
+
+    // Agregar eventos a botones de eliminar
+    document.querySelectorAll('.eliminar-producto').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const index = parseInt(this.dataset.index);
+            const productoId = productosCarrito[index].id;
+
+            // Reactivar botón de agregar
+            document.querySelector(`.agregar-producto[data-id="${productoId}"]`).disabled = false;
+            document.querySelector(`.agregar-producto[data-id="${productoId}"]`).textContent = '➕ Agregar';
+
+            productosCarrito.splice(index, 1);
+            renderizarCarrito();
+        });
+    });
+}
+
+// VALIDACIÓN ANTES DE ENVIAR
+document.getElementById('formVenta').addEventListener('submit', function(e) {
+    if (productosCarrito.length === 0) {
+        e.preventDefault();
+        alert('⚠️ Debe agregar al menos un producto a la venta');
+        return false;
+    }
+
+    // Validar stock
+    for (let producto of productosCarrito) {
+        if (producto.cantidad > producto.stock) {
+            e.preventDefault();
+            alert(`⚠️ Stock insuficiente para ${producto.nombre}. Stock disponible: ${producto.stock}`);
+            return false;
+        }
+    }
+});
+</script>

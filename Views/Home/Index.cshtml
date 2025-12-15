@@ -1,0 +1,95 @@
+﻿@{
+    ViewData["Title"] = "Dashboard - TechNova";
+}
+
+<div class="container mt-4">
+    <div class="text-center mb-5">
+        <h1 class="display-3 fw-bold text-primary">🏪 TechNova</h1>
+        <p class="lead text-muted">Sistema de Gestión de Tienda</p>
+        <hr class="my-4">
+    </div>
+
+    <div class="row g-4 mb-5">
+        <!-- Card Clientes -->
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-body text-center p-5">
+                    <div class="mb-3">
+                        <i class="display-1">👥</i>
+                    </div>
+                    <h3 class="card-title fw-bold">Clientes</h3>
+                    <p class="card-text text-muted">Administra la información de tus clientes</p>
+                    <a asp-controller="Clientes" asp-action="Index" class="btn btn-primary btn-lg w-100 mt-3">
+                        Ver Clientes
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card Productos -->
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-body text-center p-5">
+                    <div class="mb-3">
+                        <i class="display-1">📦</i>
+                    </div>
+                    <h3 class="card-title fw-bold">Productos</h3>
+                    <p class="card-text text-muted">Gestiona tu inventario de productos</p>
+                    <a asp-controller="Productos" asp-action="Index" class="btn btn-success btn-lg w-100 mt-3">
+                        Ver Productos
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card Ventas -->
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100 border-0">
+                <div class="card-body text-center p-5">
+                    <div class="mb-3">
+                        <i class="display-1">💰</i>
+                    </div>
+                    <h3 class="card-title fw-bold">Ventas</h3>
+                    <p class="card-text text-muted">Registra y consulta las ventas</p>
+                    <a asp-controller="Ventas" asp-action="Index" class="btn btn-warning btn-lg w-100 mt-3">
+                        Ver Ventas
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Acciones Rápidas -->
+    <div class="card shadow-sm border-0 bg-light">
+        <div class="card-body">
+            <h4 class="card-title mb-4 fw-bold">⚡ Acciones Rápidas</h4>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <a asp-controller="Clientes" asp-action="Create" class="btn btn-outline-primary w-100">
+                        ➕ Nuevo Cliente
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a asp-controller="Productos" asp-action="Create" class="btn btn-outline-success w-100">
+                        ➕ Nuevo Producto
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a asp-controller="Ventas" asp-action="Create" class="btn btn-outline-warning w-100">
+                        ➕ Nueva Venta
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.2) !important;
+    }
+</style>
